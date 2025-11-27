@@ -1,0 +1,234 @@
+OWASP Top 10 – Secure Code Examples (Python)
+
+This project demonstrates secure implementations for ten OWASP Top 10 vulnerabilities using Python (Flask).
+Each section includes:
+
+Description of the vulnerability in the original code
+
+Explanation of the flaw
+
+Secure Python implementation
+
+Explanation of how the fix addresses the vulnerability
+
+OWASP references
+
+All fixes are contained in one file: owasp_secure_examples.py
+
+How to Run
+
+Install required packages:
+
+pip install flask requests
+
+
+Run the server:
+
+python owasp_secure_examples.py
+
+
+The server will run at:
+
+http://127.0.0.1:5000
+
+
+Testing can be done with curl, Postman, or a browser.
+
+OWASP Vulnerabilities and Fixes
+1. A01:2021 Broken Access Control
+Vulnerability
+
+The original code returned user profiles based solely on a user ID from the URL. This allows Insecure Direct Object Reference (IDOR), where attackers manually change the ID to access other accounts.
+
+Secure Fix
+
+Authorization checks are added:
+
+if g.current_user.id != user_id and not g.current_user.is_admin:
+    abort(403)
+
+Why it is Secure
+
+Enforces authorization, not just authentication
+
+Prevents horizontal privilege escalation
+
+Only administrators may access other accounts
+
+OWASP Reference
+
+https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+
+2. A02:2021 Cryptographic Failures
+Vulnerability
+
+Passwords hashed using MD5 or SHA-1 are considered insecure because both are fast and vulnerable to brute-force attacks.
+
+Secure Fix
+
+PBKDF2 with salt and high iteration count:
+
+hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 200000)
+
+Why it is Secure
+
+Uses a slow, adaptive hashing function
+
+Includes a unique per-password salt
+
+Resistant to brute-force and rainbow-table attacks
+
+OWASP Reference
+
+https://owasp.org/Top10/A02_2021-Cryptographic_Failures/
+
+3. A03:2021 Injection (SQL and NoSQL)
+Vulnerability
+
+SQL concatenation allows SQL injection.
+NoSQL filters allow dangerous operators such as $ne, $gt, $where, if user input is not validated.
+
+Secure Fix
+
+Parameterized SQL queries:
+
+conn.execute("SELECT * FROM users WHERE username = ?", (username,))
+
+
+Validated NoSQL queries:
+
+if not username.isalnum():
+    abort(400)
+db.find_one({"username": username})
+
+Why it is Secure
+
+User input is treated strictly as data
+
+Prevents attackers from injecting SQL or NoSQL operators
+
+Eliminates execution of user-controlled logic
+
+OWASP Reference
+
+https://owasp.org/Top10/A03_2021-Injection/
+
+4. A04:2021 Insecure Design
+Vulnerability
+
+The original password reset directly updated a user's password using only their email address, with no verification step.
+
+Secure Fix
+
+Two-step reset system:
+
+User requests reset → system generates secure token
+
+User submits token + new password → validated and applied
+
+Why it is Secure
+
+Requires proof of email ownership
+
+Tokens expire, preventing reuse
+
+Passwords are stored as PBKDF2 hashes
+
+OWASP Reference
+
+https://owasp.org/Top10/A04_2021-Insecure_Design/
+
+5. A05:2021 Security Misconfiguration
+
+(Not included in the original list of vulnerable examples; acknowledged but not implemented.)
+
+6. A06/A08:2021 Software and Data Integrity Failures
+Vulnerability
+
+Loading third-party JavaScript from a CDN without integrity checking exposes users to supply-chain attacks.
+
+Secure Fix
+
+Subresource Integrity (SRI):
+
+<script src="..."
+        integrity="sha384-HASHVALUE"
+        crossorigin="anonymous"></script>
+
+Why it is Secure
+
+Browser verifies the script hash before execution
+
+Prevents malicious CDN tampering
+
+Supports dependency pinning and integrity enforcement
+
+OWASP Reference
+
+https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/
+
+7. A10:2021 Server-Side Request Forgery (SSRF)
+Vulnerability
+
+User input is directly passed to requests.get(), allowing attackers to make the server perform internal network requests.
+
+Secure Fix
+
+Allow-listing and validation:
+
+if parsed.hostname not in ALLOWED_HOSTS:
+    raise ValueError("Unsafe URL")
+
+Why it is Secure
+
+Blocks access to internal hosts
+
+Restricts schemes to HTTP/HTTPS
+
+Prevents exploitation of internal-only endpoints
+
+OWASP Reference
+
+https://owasp.org/Top10/A10_2021-Server-Side_Request_Forgery_(SSRF)/
+
+8. A07:2021 Identification and Authentication Failures
+Vulnerability
+
+Plaintext password comparison implies passwords are stored in plaintext or reversible form.
+
+Secure Fix
+
+Verify passwords using PBKDF2 hash comparison:
+
+verify_password(password, user.password_hash)
+
+Why it is Secure
+
+Eliminates plaintext password storage
+
+Resistant to cracking attacks
+
+Ensures proper authentication logic
+
+OWASP Reference
+
+https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/
+
+Testing the Application
+Login
+curl -c cookies.txt -X POST -F "username=alice" -F "password=defaultPassword123!" http://127.0.0.1:5000/login
+
+Broken Access Control demo
+curl -b cookies.txt http://127.0.0.1:5000/account/1
+curl -b cookies.txt http://127.0.0.1:5000/account/2
+
+NoSQL safe query demo
+curl "http://127.0.0.1:5000/user?username=alice"
+
+SSRF protection demo
+curl "http://127.0.0.1:5000/fetch?url=https://example.com"
+curl "http://127.0.0.1:5000/fetch?url=http://google.com"
+
+Project Structure
+owasp_secure_examples.py
+README.md
